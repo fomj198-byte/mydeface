@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>H4CK3D</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --red: #ff0033;
+      --green: #00ff41;
+      --dark: #0a0a0a;
+      --darker: #050505;
+    }
+
+    body {
+      background: var(--darker);
+      color: var(--green);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent, transparent 2px,
+        rgba(0,0,0,0.3) 2px, rgba(0,0,0,0.3) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+      animation: flicker 0.15s infinite;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0.4;
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      92% { opacity: 0.97; }
+      93% { opacity: 0.6; }
+      94% { opacity: 1; }
+    }
+
+    #matrix {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.15;
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    /* ===== PHOTOS ROW FIX ===== */
+    .photos-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .skull { position: relative; }
+
+    .skull-main { width: 220px; height: 220px; }
+
+    #hacker-img {
+      width: 220px;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid var(--red);
+      display: block;
+      filter: grayscale(0.3) contrast(1.1);
+      box-shadow: 0 0 20px var(--red), 0 0 50px rgba(255,0,51,0.3);
+      animation: glitch-img 2.5s infinite;
+      position: relative;
+      z-index: 2;
+    }
+
+    .skull-main::before,
+    .skull-main::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: url('https://i.pinimg.com/736x/8d/64/45/8d6445761b213af87d8685ab56c9e045.jpg') center/cover;
+      opacity: 0;
+      z-index: 3;
+    }
+
+    .skull-main::before {
+      mix-blend-mode: screen;
+      filter: hue-rotate(180deg) saturate(8) brightness(1.5);
+      animation: glitch-clone1 2.5s infinite;
+    }
+
+    .skull-main::after {
+      mix-blend-mode: screen;
+      filter: hue-rotate(0deg) saturate(8) brightness(2);
+      animation: glitch-clone2 2.5s infinite;
+    }
+
+    .skull-side { width: 220px; height: 220px; }
+
+    .side-img {
+      width: 220px;
+      height: 220px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid var(--green);
+      display: block;
+      filter: grayscale(0.4) contrast(1.1);
+      box-shadow: 0 0 20px var(--green), 0 0 50px rgba(0,255,65,0.3);
+      animation: glitch-img-green 2.5s infinite;
+      position: relative;
+      z-index: 2;
+    }
+
+    .vs-x {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 900;
+      color: var(--red);
+      text-shadow: 0 0 10px var(--red), 0 0 30px var(--red), 0 0 60px rgba(255,0,51,0.5);
+      animation: pulse-bar 1s steps(1) infinite;
+      user-select: none;
+    }
+
+    .photo-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-top: 0.6rem;
+      text-align: center;
+    }
+    .photo-label.target   { color: rgba(0,255,65,0.5); }
+    .photo-label.attacker { color: rgba(255,0,51,0.6); }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes glitch-clone1 {
+      0%, 100% { opacity: 0; transform: translate(0); }
+      10%, 14% { opacity: 0.8; transform: translate(-6px, 2px); clip-path: polygon(0 20%, 100% 20%, 100% 50%, 0 50%); }
+      12% { transform: translate(6px, -2px); }
+    }
+
+    @keyframes glitch-clone2 {
+      0%, 100% { opacity: 0; transform: translate(0); }
+      50%, 54% { opacity: 0.8; transform: translate(6px, -2px); clip-path: polygon(0 55%, 100% 55%, 100% 80%, 0 80%); }
+      52% { transform: translate(-6px, 2px); }
+    }
+
+    @keyframes glitch-img {
+      0%, 100% { transform: none; filter: grayscale(0.3) contrast(1.1); box-shadow: 0 0 20px var(--red), 0 0 50px rgba(255,0,51,0.3); }
+      10%, 14% { transform: skew(-2deg) translateX(-3px); filter: grayscale(0.3) contrast(1.3) hue-rotate(10deg); }
+      50%, 54% { transform: skew(2deg) translateX(3px); filter: grayscale(0.3) contrast(1.3) hue-rotate(-10deg); }
+      80% { box-shadow: 0 0 40px var(--red), 0 0 80px rgba(255,0,51,0.5); }
+    }
+
+    @keyframes glitch-img-green {
+      0%, 100% { transform: none; filter: grayscale(0.4) contrast(1.1); box-shadow: 0 0 20px var(--green), 0 0 50px rgba(0,255,65,0.3); }
+      10%, 14% { transform: skew(2deg) translateX(3px); filter: grayscale(0.4) contrast(1.3) hue-rotate(-10deg); }
+      50%, 54% { transform: skew(-2deg) translateX(-3px); filter: grayscale(0.4) contrast(1.3) hue-rotate(10deg); }
+    }
+
+    .hacked-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      font-weight: 900;
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      animation: glitch-text 1.8s infinite;
+      text-shadow: 0 0 10px var(--red), 0 0 30px var(--red), 0 0 60px rgba(255,0,51,0.4);
+      position: relative;
+    }
+
+    .hacked-title::before,
+    .hacked-title::after {
+      content: attr(data-text);
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .hacked-title::before {
+      color: #00f0ff;
+      animation: glitch-before 1.8s infinite;
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    }
+
+    .hacked-title::after {
+      color: var(--red);
+      animation: glitch-after 1.8s infinite;
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    }
+
+    @keyframes glitch-text {
+      0%, 100% { text-shadow: 0 0 10px var(--red), 0 0 30px var(--red); }
+      10% { text-shadow: -4px 0 #00f0ff, 4px 0 var(--red), 0 0 30px var(--red); }
+      20% { text-shadow: 4px 0 #00f0ff, -4px 0 var(--red); }
+      90% { text-shadow: 0 0 10px var(--red), 0 0 60px rgba(255,0,51,0.6); }
+    }
+
+    @keyframes glitch-before {
+      0%, 100% { transform: translateX(calc(-50% + 0px)); opacity: 0; }
+      10%, 14% { transform: translateX(calc(-50% - 4px)); opacity: 0.8; }
+      12% { transform: translateX(calc(-50% + 4px)); opacity: 0.8; }
+    }
+
+    @keyframes glitch-after {
+      0%, 100% { transform: translateX(calc(-50% + 0px)); opacity: 0; }
+      50%, 54% { transform: translateX(calc(-50% + 4px)); opacity: 0.8; }
+      52% { transform: translateX(calc(-50% - 4px)); opacity: 0.8; }
+    }
+
+    .subtitle {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(0.7rem, 2vw, 1rem);
+      color: var(--green);
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+      opacity: 0.8;
+      animation: blink-text 3s ease-in-out infinite;
+    }
+
+    @keyframes blink-text {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 0.3; }
+    }
+
+    .warning-bar {
+      background: var(--red);
+      color: #000;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      padding: 0.4rem 2rem;
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+      animation: pulse-bar 1s steps(1) infinite;
+      border: 2px solid #fff;
+    }
+
+    @keyframes pulse-bar {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .message-box {
+      border: 1px solid rgba(0, 255, 65, 0.4);
+      background: rgba(0, 255, 65, 0.03);
+      padding: 1.5rem 2rem;
+      max-width: 640px;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .message-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      animation: scan-line 3s linear infinite;
+    }
+
+    @keyframes scan-line {
+      0% { left: -100%; }
+      100% { left: 100%; }
+    }
+
+    .message-box .label {
+      color: var(--red);
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 0.8rem;
+      display: block;
+    }
+
+    .message-box p {
+      font-size: 0.9rem;
+      line-height: 1.8;
+      color: rgba(0,255,65,0.85);
+    }
+
+    .message-box p span.highlight {
+      color: var(--red);
+      font-weight: bold;
+    }
+
+    /* ===== INFO GRID FIX ===== */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1px;
+      max-width: 640px;
+      width: 100%;
+      margin-bottom: 2rem;
+      border: 1px solid rgba(255,0,51,0.3);
+      background: rgba(255,0,51,0.05);
+    }
+
+    .info-item {
+      padding: 0.8rem 1rem;
+      border: 1px solid rgba(255,0,51,0.1);
+    }
+
+    .info-item .key {
+      font-size: 0.6rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: rgba(0,255,65,0.4);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    .info-item .val {
+      font-size: 0.85rem;
+      color: var(--red);
+      animation: val-flicker 4s ease-in-out infinite;
+    }
+
+    @keyframes val-flicker {
+      0%, 100% { opacity: 1; }
+      85% { opacity: 1; }
+      87% { opacity: 0.2; }
+      89% { opacity: 1; }
+    }
+
+    .hacker-tag {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      color: var(--green);
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 10px var(--green), 0 0 20px rgba(0,255,65,0.4);
+    }
+
+    .hacker-tag .bracket { color: rgba(0,255,65,0.4); }
+    .hacker-tag .name { color: #fff; animation: name-glow 2s ease-in-out infinite; }
+
+    @keyframes name-glow {
+      0%, 100% { text-shadow: 0 0 5px #fff, 0 0 15px rgba(255,255,255,0.3); }
+      50% { text-shadow: 0 0 15px #fff, 0 0 30px rgba(255,255,255,0.6), 0 0 60px rgba(0,255,65,0.3); }
+    }
+
+    .owned-by {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(0,255,65,0.4);
+      margin-bottom: 2rem;
+    }
+
+    .progress-wrap {
+      max-width: 640px;
+      width: 100%;
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: rgba(0,255,65,0.5);
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: rgba(0,255,65,0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-bar::after {
+      content: '';
+      position: absolute;
+      left: -50%;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--green), transparent);
+      animation: progress-run 2s linear infinite;
+    }
+
+    @keyframes progress-run {
+      0% { left: -50%; }
+      100% { left: 150%; }
+    }
+
+    /* ===== COUNTDOWN FIX ===== */
+    .countdown {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      color: rgba(255,0,51,0.6);
+      text-transform: uppercase;
+      margin-top: 2rem;
+      margin-bottom: 4rem;
+    }
+
+    .ticker-wrap {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: rgba(255,0,51,0.1);
+      border-top: 1px solid rgba(255,0,51,0.4);
+      overflow: hidden;
+      padding: 0.4rem 0;
+      z-index: 100;
+    }
+
+    .ticker {
+      display: flex;
+      white-space: nowrap;
+      animation: ticker-scroll 20s linear infinite;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      color: var(--red);
+      text-transform: uppercase;
+    }
+
+    .ticker span { margin: 0 3rem; }
+
+    @keyframes ticker-scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .font-quotes {
+      font-weight: 1000;
+      font-size: larger;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="container">
+
+  <div class="photos-row">
+    <!-- FOTO TARGET (kiri) - ganti URL kalau link Discord expired -->
+    <div>
+      <div class="skull skull-side">
+        <img src="https://i.pinimg.com/736x/e9/f0/00/e9f000aa2bc4015475d96610eb96133c.jpg"
+             alt="target"
+             class="side-img"
+             onerror="this.src='https://placehold.co/220x220/0a0a0a/00ff41?text=TARGET'"/>
+      </div>
+      <p class="photo-label target">[ JIA ]</p>
+    </div>
+
+    <div class="vs-x">✕</div>
+
+    <!-- FOTO HACKER (kanan) -->
+    <div>
+      <div class="skull skull-main">
+        <img src="https://i.pinimg.com/736x/8d/64/45/8d6445761b213af87d8685ab56c9e045.jpg"
+             alt="hacker"
+             id="hacker-img"
+             onerror="this.src='https://placehold.co/220x220/0a0a0a/ff0033?text=HACKER'"/>
+      </div>
+      <p class="photo-label attacker">[ Bugster444 ]</p>
+    </div>
+  </div>
+
+  <h1 class="hacked-title" data-text="Hacked By Bugster444">Hacked By Bugster444</h1>
+  <p class="subtitle">System Compromised · Security Breached</p>
+
+  <div class="warning-bar">⚠ WARNING: THIS SITE HAS BEEN DEFACED ⚠</div>
+
+  <div class="message-box">
+    <span class="label">// Message from attacker</span>
+    <p class="font-quotes">
+      Sebab aku tak tahu kenapa kau seindah itu. Mungkin Tuhan sedang tersenyum riang saat jemari-Nya merangkai dirimu dari serpihan langit yang paling sunyi.
+    </p>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item">
+      <span class="key">System Time</span>
+      <span class="val" id="clock">--:--:--</span>
+    </div>
+    <div class="info-item">
+      <span class="key">Data Extracted</span>
+      <span class="val"><span id="pct">0</span>%</span>
+    </div>
+    <div class="info-item">
+      <span class="key">Status</span>
+      <span class="val">OWNED</span>
+    </div>
+    <div class="info-item">
+      <span class="key">Attacker</span>
+      <span class="val">Bugster444</span>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Extracting Data...</span>
+      <span id="pct-bar">0%</span>
+    </div>
+    <div class="progress-bar"></div>
+  </div>
+
+  <div class="hacker-tag">
+    <span class="bracket">[ </span><span class="name">Bugster444</span><span class="bracket"> ]</span>
+  </div>
+  <p class="owned-by">was here · system pwned · greetings to all</p>
+
+  <div class="countdown" id="countdown">System will restore in: 23:59:59</div>
+
+</div>
+
+<!-- Ticker bawah -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span>⚠ SYSTEM COMPROMISED</span>
+    <span>// ACCESS GRANTED</span>
+    <span>HACKED BY BUGSTER444</span>
+    <span>⚠ SECURITY BREACH DETECTED</span>
+    <span>ALL YOUR DATA BELONG TO US</span>
+    <span>// FIREWALL BYPASSED</span>
+    <span>⚠ SYSTEM COMPROMISED</span>
+    <span>// ACCESS GRANTED</span>
+    <span>HACKED BY BUGSTER444</span>
+    <span>⚠ SECURITY BREACH DETECTED</span>
+    <span>ALL YOUR DATA BELONG TO US</span>
+    <span>// FIREWALL BYPASSED</span>
+  </div>
+</div>
+
+<script>
+  // Matrix rain
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    cols = Math.floor(canvas.width / fontSize);
+    drops = Array(cols).fill(1);
+  });
+
+  const fontSize = 14;
+  let cols = Math.floor(canvas.width / fontSize);
+  let drops = Array(cols).fill(1);
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF<>{}[]|/\\';
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(5,5,5,0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = fontSize + 'px Share Tech Mono';
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillStyle = Math.random() > 0.95 ? '#fff' : '#00ff41';
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 40);
+
+  // Live clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      String(now.getHours()).padStart(2,'0') + ':' +
+      String(now.getMinutes()).padStart(2,'0') + ':' +
+      String(now.getSeconds()).padStart(2,'0');
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Fake pct counter
+  let pct = 0;
+  const pctEl = document.getElementById('pct');
+  const pctBarEl = document.getElementById('pct-bar');
+  const pctInterval = setInterval(() => {
+    pct += Math.floor(Math.random() * 3) + 1;
+    if (pct >= 100) { pct = 100; clearInterval(pctInterval); }
+    pctEl.textContent = pct;
+    if (pctBarEl) pctBarEl.textContent = pct + '%';
+  }, 150);
+
+  // Countdown
+  let totalSec = 23 * 3600 + 59 * 60 + 59;
+  const cdEl = document.getElementById('countdown');
+  setInterval(() => {
+    totalSec--;
+    if (totalSec < 0) totalSec = 0;
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSec % 60).padStart(2, '0');
+    cdEl.textContent = `System will restore in: ${h}:${m}:${s}`;
+  }, 1000);
+</script>
+</body>
+</html>
